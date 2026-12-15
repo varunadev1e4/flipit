@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flip Side movie finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--a:#0d3b42;--b:#ff6542;--bg:light-dark(#ffffff,#0a1618);--ink:light-dark(#0e1a1c,#eef4f4);--soft:light-dark(#5a6a6c,#9fb2b4);--line:light-dark(#dfe6e6,#1f3337);--card:light-dark(#f3f7f7,#11252a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(78vh,640px)}
+.side{padding:40px 0 36px;display:flex;flex-direction:column;justify-content:center}
+.s1{background:var(--a);color:#fff;padding-left:max(20px,calc((100vw - 1240px)/2 + 20px));padding-right:32px}
+.s2{background:var(--b);color:#1a0b06;padding-right:max(20px,calc((100vw - 1240px)/2 + 20px));padding-left:32px;position:relative}
+.s2::before{content:"";position:absolute;left:-14px;top:0;bottom:0;width:28px;background:radial-gradient(circle at 14px 14px,var(--bg) 9px,transparent 10px) 0 0/28px 28px repeat-y}
+.hero h1{font-size:clamp(34px,6vw,58px);margin-bottom:14px}
+.lead{max-width:30em;margin:0 0 22px;opacity:.9}
+form{display:flex;gap:8px;flex-wrap:wrap}
+form input{flex:1 1 220px;height:52px;border:0;border-radius:10px;padding:0 16px;font-size:17px;background:#fff;color:#0e1a1c}
+.go{height:52px;border:0;border-radius:10px;padding:0 22px;background:var(--b);color:#1a0b06;font-weight:700;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.tag{font-weight:700;font-size:14px;margin-bottom:10px;opacity:.85}
+.big{font-family:"Archivo Black",sans-serif;font-size:clamp(26px,4.4vw,44px);line-height:1.05;margin:0 0 16px}
+.pairs{display:grid;gap:8px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.pair b{font-weight:700}
+.arr{font-weight:700}
+.s1 .pairs .pair span:last-child{color:var(--b)}
+.hint{font-size:13px;margin-top:16px;opacity:.75}
+@media(max-width:760px){.hero{grid-template-columns:1fr;min-height:0}.s1,.s2{padding:32px 20px}.s2::before{left:0;right:0;top:-14px;bottom:auto;width:auto;height:28px;background:radial-gradient(circle at 14px 14px,var(--bg) 9px,transparent 10px) 0 0/28px 28px repeat-x}}
+</style>
+<header class="hero">
+  <div class="side s1">
+    <div class="tag">Flip Side</div>
+    <h1>Liked a movie?<br>See the other side.</h1>
+    <p class="lead">Type any film. We read its plot, find its main messages, and suggest real movies that argue the opposite.</p>
+    <form id="f">
+      <label for="q" style="position:absolute;left:-9999px">Movie name</label>
+      <input id="q" placeholder="e.g. Barbie, Dangal, Interstellar" autocomplete="off" required>
+      <button class="go" id="go">Flip it</button>
+    </form>
+    <p class="hint" id="avail">Add the year if the name is common, like “Dune 2021”.</p>
+  </div>
+  <div class="side s2" aria-live="polite">
+    <div class="tag" id="rtag">Example flip</div>
+    <p class="big" id="rtitle">The Shawshank Redemption (1994)</p>
+    <div class="pairs" id="rpairs"></div>
+  </div>
+</header>
+
+<style>
+.res{padding:44px 0 56px}
+.res h2{font-size:clamp(26px,3.6vw,38px);margin-bottom:8px}
+.sum{color:var(--soft);max-width:65ch;margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px;border-top:6px solid var(--b)}
+.card h3{font-size:21px}
+.yr{color:var(--soft);font-weight:600;font-size:14px}
+.vs{font-size:14px;font-weight:700;color:var(--a)}
+:root[data-theme=dark] .vs{color:#7fd3dd}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .vs{color:#7fd3dd}}
+.card p{margin:0}
+.po{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--line)}
+.again{margin-top:auto;align-self:start;min-height:44px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;padding:0 14px;font-weight:700;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
+.btn2{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:700;background:var(--a);color:#fff;cursor:pointer}
+.note{font-size:13px;color:var(--soft)}
+.err{background:var(--card);border-left:6px solid var(--b);padding:14px 16px;border-radius:8px}
+.load{display:flex;align-items:center;gap:12px;color:var(--soft)}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--b);animation:p 1s infinite alternate}
+@keyframes p{to{transform:scale(.4);opacity:.4}}
+</style>
+<main class="res wrap" id="out">
+  <h2 id="h2">Opposite picks</h2>
+  <p class="sum" id="sum"></p>
+  <div class="grid" id="grid"></div>
+  <div class="row"><button class="btn2" id="copy">Copy list</button><span class="note" id="cnote">Example result shown until you flip your own movie.</span></div>
+</main>
+
+<style>
+.hist{border-top:1px solid var(--line);padding:28px 0 48px}
+.hist h3{font-size:18px;margin-bottom:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:22px;padding:0 16px;cursor:pointer}
+.foot{font-size:13px;color:var(--soft);margin-top:20px;max-width:70ch}
+</style>
+<section class="hist wrap">
+  <h3>Recent flips</h3>
+  <div class="chips" id="chips"></div>
+  <p class="foot">Picks come from AI and can be wrong. Posters from TMDB when available. This product uses the TMDB API but is not endorsed or certified by TMDB. Opposite messages are about each film's themes, not a judgment of the film or its fans. Check a film before you watch it.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const example={title:"The Shawshank Redemption",year:"1994",summary:"A banker jailed for a murder he did not commit keeps his hope alive for twenty years, builds a deep friendship, and finally wins his freedom.",themes:[{theme:"Hope keeps you alive",opposite:"Hope only leads to ruin"},{theme:"Friendship saves you",opposite:"Greed leaves you alone"},{theme:"Justice wins in the end",opposite:"Evil goes unpunished"}],picks:[{title:"Requiem for a Dream",year:"2000",flips:"Hope keeps you alive",why:"Four people chase their dreams, and each hope drags them deeper into addiction and loss."},{title:"There Will Be Blood",year:"2007",flips:"Friendship saves you",why:"An oil man trades every relationship for money and power and ends up completely alone."},{title:"No Country for Old Men",year:"2007",flips:"Justice wins in the end",why:"A good sheriff cannot stop a killer, and chance and violence decide who lives."},{title:"Se7en",year:"1995",flips:"Justice wins in the end",why:"The detectives catch the killer, but his plan still succeeds."},{title:"Melancholia",year:"2011",flips:"Hope keeps you alive",why:"A planet is about to hit Earth, and the film refuses to offer any rescue or hope."}]};
+let cur=example,busy=false;
+
+function render(d,isEx){
+  $('rtag').textContent=isEx?'Example flip':'Its main messages, flipped';
+  $('rtitle').textContent=d.title+(d.year?' ('+d.year+')':'');
+  $('rpairs').innerHTML=(d.themes||[]).map(t=>`<div class="pair"><b>${esc(t.theme)}</b><span class="arr">→</span><span>${esc(t.opposite)}</span></div>`).join('');
+  $('h2').textContent='Opposite of '+d.title;
+  $('sum').textContent=d.summary||'';
+  $('grid').innerHTML=(d.picks||[]).map((p,i)=>`<article class="card">${/^https:\/\/image\.tmdb\.org\//.test(p.poster||'')?`<img class="po" src="${esc(p.poster)}" alt="" loading="lazy">`:''}<h3>${esc(p.title)}</h3><div class="yr">${esc(p.year)}</div><div class="vs">Flips: ${esc(p.flips)}</div><p>${esc(p.why)}</p><button class="again" data-i="${i}">Flip this one</button></article>`).join('');
+  $('cnote').textContent=isEx?'Example result shown until you flip your own movie.':'';
+}
+render(example,true);
+
+const load=()=>{try{return JSON.parse(localStorage.getItem('flipHist')||'[]')}catch(e){return[]}};
+function hist(){const h=load();$('chips').innerHTML=h.length?h.map(t=>`<button class="chip">${esc(t)}</button>`).join(''):'<span class="note">Your flipped movies will show here.</span>'}
+function addHist(t){let h=load().filter(x=>x!==t);h.unshift(t);h=h.slice(0,10);try{localStorage.setItem('flipHist',JSON.stringify(h))}catch(e){}hist()}
+hist();
+
+async function flip(m){
+  m=m.trim();if(!m||busy)return;
+  busy=true;$('go').disabled=true;$('go').textContent='Reading…';
+  $('rtag').textContent='Reading the plot…';$('rtitle').textContent=m;$('rpairs').innerHTML='<div class="load"><span class="dot"></span>Finding its messages</div>';
+  $('h2').textContent='Opposite of '+m;$('sum').textContent='';$('cnote').textContent='';
+  $('grid').innerHTML='<div class="load"><span class="dot"></span>Looking for films with the opposite message…</div>';
+  $('out').scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const r=await fetch('/api/flip?movie='+encodeURIComponent(m.toLowerCase().replace(/\s+/g,' ')));
+    const d=await r.json().catch(()=>null);
+    if(!r.ok&&!(d&&d.error))throw{message:'Something went wrong. Try again.'};
+    if(!d||d.error||!Array.isArray(d.picks))throw{message:(d&&d.error)||'Could not find that movie.'};
+    cur=d;render(d,false);addHist(d.title+(d.year?' '+d.year:''));
+  }catch(e){
+    const msg=(e&&e.message)||'Something went wrong. Try again.';
+    $('rtag').textContent='Could not flip';$('rpairs').innerHTML='';
+    $('grid').innerHTML=`<div class="err">${esc(msg)}</div>`;
+  }finally{busy=false;$('go').disabled=false;$('go').textContent='Flip it'}
+}
+
+$('f').addEventListener('submit',e=>{e.preventDefault();flip($('q').value)});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.again');if(!b)return;const p=cur.picks[+b.dataset.i];$('q').value=p.title+' '+p.year;flip($('q').value)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('q').value=b.textContent;flip(b.textContent)});
+$('copy').addEventListener('click',async()=>{
+  const t='Opposite of '+cur.title+':\n'+cur.picks.map(p=>`- ${p.title} (${p.year}): ${p.why}`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy failed'}
+  setTimeout(()=>$('copy').textContent='Copy list',1500);
+});
+
+}
+</script>
+</body>
+</html>
