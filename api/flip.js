@@ -1,4 +1,4 @@
-// Vercel serverless function: GET /api/flip?type=movie|book&q=barbie
+// Vercel serverless function: GET /api/flip?type=movie|book&dir=opposite|similar&q=barbie
 // Needs env var GROQ_API_KEY (free at console.groq.com).
 // Optional: TMDB_API_KEY (checks films are real + posters), GROQ_MODEL.
 // Books are checked on Open Library (free, no key needed).
@@ -17,20 +17,16 @@ function tooMany(ip) {
   return list.length > LIMIT;
 }
 
-const ask = (m, type) => {
-  const book = type === 'book';
-  const w = book ? 'book' : 'film', W = book ? 'books' : 'films';
-  return `You are a ${w} expert. The user typed this ${w}: "${m}".
+const ask=(m,type,d)=>{const book=type==='book',sim=d==='similar';const w=book?'book':'film',W=book?'books':'films';return `You are a ${w} expert. The user typed this ${w}: "${m}".
 1. Identify the real ${w} (pick the most famous match). If no real ${w} matches, return {"error":"short reason"}.
-2. Write a 1-2 sentence ${book ? 'story' : 'plot'} summary in simple English.
-3. List its 3 or 4 main messages or values (what the ${w} argues or supports), each in under 8 words, and for each the exact opposite message.
-4. Recommend 8 REAL, existing ${W} (never invent titles; only ${W} you are sure exist, with correct ${book ? 'authors and ' : ''}years) whose CENTRAL message clearly argues against one of those messages. Spread the picks across the different messages. Prefer well-known ${W}. Do not pick the same ${w}, its sequels${book ? ', or other books in the same series' : ''}.
-5. Check each pick strictly. Do NOT pick ${W} that only share a topic, genre or mood with the original, or that people often recommend together with it. Ask: would a fan of the original say this ${w} argues the opposite? If they would say it is similar, replace it.
-This works in every direction: if the ${w} is progressive, suggest ${W} with traditional or conservative messages; if it is traditional, suggest progressive ones; same for any theme (hope/despair, war/peace, faith/doubt, etc.). Describe each ${w}'s message fairly and accurately, as its makers or fans would, without insulting anyone.
+2. Write a 1-2 sentence ${book?'story':'plot'} summary in simple English.
+3. List its 3 or 4 main messages or values (what the ${w} argues or supports), each in under 8 words${sim?'':', and for each the exact opposite message'}.
+4. Recommend 8 REAL, existing ${W} (never invent titles; only ${W} you are sure exist, with correct ${book?'authors and ':''}years) whose CENTRAL message ${sim?'clearly shares one of those messages':'clearly argues against one of those messages'}. Spread the picks across the different messages. Prefer well-known ${W}. Do not pick the same ${w}, its sequels${book?', or other books in the same series':''}.
+5. Check each pick strictly. ${sim?`Do NOT pick ${W} that only share a genre, setting or mood but carry a different message. Ask: would a fan of the original say this ${w} says the same thing in a new way? If not, replace it.`:`Do NOT pick ${W} that only share a topic, genre or mood with the original, or that people often recommend together with it. Ask: would a fan of the original say this ${w} argues the opposite? If they would say it is similar, replace it.`}
+${sim?'':`This works in every direction: if the ${w} is progressive, suggest ${W} with traditional or conservative messages; if it is traditional, suggest progressive ones; same for any theme (hope/despair, war/peace, faith/doubt, etc.). `}Describe each ${w}'s message fairly and accurately, as its makers or fans would, without insulting anyone.
 Use simple, easy English.
 Reply with ONLY JSON, no other text:
-{"title":"",${book ? '"author":"",' : ''}"year":"","summary":"","themes":[{"theme":"","opposite":""}],"picks":[{"title":"",${book ? '"author":"",' : ''}"year":"","flips":"the original message this opposes, copied from themes","why":"one sentence on how this ${w} argues the opposite"}]}`;
-};
+{"title":"",${book?'"author":"",':''}"year":"","summary":"","themes":[{"theme":""${sim?'':',"opposite":""'}}],"picks":[{"title":"",${book?'"author":"",':''}"year":"","flips":"the original message this ${sim?'shares':'opposes'}, copied from themes","why":"one sentence on how this ${w} ${sim?'carries the same message':'argues the opposite'}"}]}`};
 
 const norm = s => String(s || '').toLowerCase().replace(/^(the|a|an)\s+/, '').replace(/[^a-z0-9]/g, '');
 
@@ -89,6 +85,7 @@ module.exports = async (req, res) => {
 
   const q = req.query || {};
   const type = q.type === 'book' ? 'book' : 'movie';
+  const dir = q.dir === 'similar' ? 'similar' : 'opposite';
   const name = String(q.q || q.movie || '').trim().slice(0, 100);
   if (!name) return res.status(400).json({ error: 'Type a name.' });
   if (!process.env.GROQ_API_KEY) return res.status(500).json({ error: 'Server is missing its API key.' });
@@ -104,7 +101,7 @@ module.exports = async (req, res) => {
         model: MODEL,
         max_tokens: 4000,
         temperature: 0.4,
-        messages: [{ role: 'user', content: ask(name, type) }]
+        messages: [{ role: 'user', content: ask(name, type, dir) }]
       })
     });
     if (r.status === 429) return res.status(429).json({ error: 'The free daily limit is used up. Please try again later.' });
@@ -128,7 +125,7 @@ module.exports = async (req, res) => {
       return { ...p, year: c.year, ...(c.author ? { author: c.author } : {}), poster: c.poster };
     }));
     data.picks = checked.filter(Boolean).slice(0, 6);
-    if (!data.picks.length) return res.status(200).json({ error: 'Could not find good opposite picks. Try another one.' });
+    if (!data.picks.length) return res.status(200).json({ error: 'Could not find good picks. Try another one.' });
 
     // Let Vercel's CDN reuse the answer for the same search for a day (saves free quota)
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');

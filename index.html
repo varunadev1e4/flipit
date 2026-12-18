@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flip Side opposite finder</title>
+<title>Flip Side movie and book finder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,8 @@ button,input{font:inherit}
 .s2::before{content:"";position:absolute;left:-14px;top:0;bottom:0;width:28px;background:radial-gradient(circle at 14px 14px,var(--bg) 9px,transparent 10px) 0 0/28px 28px repeat-y}
 .hero h1{font-size:clamp(34px,6vw,58px);margin-bottom:14px}
 .lead{max-width:30em;margin:0 0 22px;opacity:.9}
-.mode{display:inline-flex;background:rgba(255,255,255,.12);border-radius:12px;padding:4px;margin-bottom:22px;align-self:start}
+.mode{display:inline-flex;background:rgba(255,255,255,.12);border-radius:12px;padding:4px;margin-bottom:12px;align-self:start}
+.mode+h1{margin-top:10px}
 .mode button{min-height:40px;border:0;border-radius:9px;padding:0 18px;background:transparent;color:#fff;font-weight:700;cursor:pointer}
 .mode button[aria-pressed=true]{background:#fff;color:var(--a)}
 form{display:flex;gap:8px;flex-wrap:wrap}
@@ -50,6 +51,10 @@ form input{flex:1 1 220px;height:52px;border:0;border-radius:10px;padding:0 16px
     <div class="mode" role="group" aria-label="What to flip">
       <button type="button" id="mMovie" aria-pressed="true">Movies</button>
       <button type="button" id="mBook" aria-pressed="false">Books</button>
+    </div>
+    <div class="mode" role="group" aria-label="What kind of picks">
+      <button type="button" id="dOpp" aria-pressed="true">Opposite</button>
+      <button type="button" id="dSim" aria-pressed="false">Similar</button>
     </div>
     <h1 id="h1">Liked a movie?<br>See the other side.</h1>
     <p class="lead" id="lead">Type any film. We read its plot, find its main messages, and suggest real movies that argue the opposite.</p>
@@ -114,97 +119,114 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const okImg=u=>/^https:\/\/(image\.tmdb\.org|covers\.openlibrary\.org)\//.test(u||'');
 
 const MODES={
- movie:{h1:'Liked a movie?<br>See the other side.',lead:'Type any film. We read its plot, find its main messages, and suggest real movies that argue the opposite.',ph:'e.g. Barbie, Dangal, Interstellar',hint:'Add the year if the name is common, like “Dune 2021”.',again:'Flip this one',
-  ex:{title:"The Shawshank Redemption",year:"1994",summary:"A banker jailed for a murder he did not commit keeps his hope alive for twenty years, builds a deep friendship, and finally wins his freedom.",themes:[{theme:"Hope keeps you alive",opposite:"Hope only leads to ruin"},{theme:"Friendship saves you",opposite:"Greed leaves you alone"},{theme:"Justice wins in the end",opposite:"Evil goes unpunished"}],picks:[{title:"Requiem for a Dream",year:"2000",flips:"Hope keeps you alive",why:"Four people chase their dreams, and each hope drags them deeper into addiction and loss."},{title:"There Will Be Blood",year:"2007",flips:"Friendship saves you",why:"An oil man trades every relationship for money and power and ends up completely alone."},{title:"No Country for Old Men",year:"2007",flips:"Justice wins in the end",why:"A good sheriff cannot stop a killer, and chance and violence decide who lives."},{title:"Se7en",year:"1995",flips:"Justice wins in the end",why:"The detectives catch the killer, but his plan still succeeds."},{title:"Melancholia",year:"2011",flips:"Hope keeps you alive",why:"A planet is about to hit Earth, and the film refuses to offer any rescue or hope."}]}},
- book:{h1:'Loved a book?<br>Read the other side.',lead:'Type any book. We read its story, find its main messages, and suggest real books that argue the opposite.',ph:'e.g. The Alchemist, Atomic Habits, 1984',hint:'Add the author if the title is common, like “Dune Frank Herbert”.',again:'Flip this one',
-  ex:{title:"The Alchemist",author:"Paulo Coelho",year:"1988",summary:"A shepherd boy follows a dream about treasure across the desert, reads signs from the world around him, and learns that the universe helps people who follow their destiny.",themes:[{theme:"Follow your dream",opposite:"Chasing dreams destroys you"},{theme:"Everything happens for a reason",opposite:"Life has no plan"},{theme:"Each life has a great destiny",opposite:"Most lives stay small"}],picks:[{title:"The Great Gatsby",author:"F. Scott Fitzgerald",year:"1925",flips:"Follow your dream",why:"Gatsby builds his whole life around one dream, and it ends in his death."},{title:"Of Mice and Men",author:"John Steinbeck",year:"1937",flips:"Follow your dream",why:"Two workers share a dream of owning a farm, and the world crushes it."},{title:"Candide",author:"Voltaire",year:"1759",flips:"Everything happens for a reason",why:"It mocks the idea that everything happens for the best by showing one disaster after another."},{title:"The Stranger",author:"Albert Camus",year:"1942",flips:"Everything happens for a reason",why:"Its hero finds no meaning or plan in life and accepts that the universe does not care."},{title:"Stoner",author:"John Williams",year:"1965",flips:"Each life has a great destiny",why:"It follows a quiet teacher whose ordinary life has no great destiny, and finds worth in that."}]}}
+ movie:{noun:'movie',nouns:'movies',ph:'e.g. Barbie, Dangal, Interstellar',hint:'Add the year if the name is common, like “Dune 2021”.',
+  h1:{opposite:'Liked a movie?<br>See the other side.',similar:'Liked a movie?<br>Find more like it.'},
+  lead:{opposite:'Type any film. We read its plot, find its main messages, and suggest real movies that argue the opposite.',similar:'Type any film. We read its plot, find its main messages, and suggest real movies that share them, not just the genre.'},
+  ex:{opposite:{title:"The Shawshank Redemption",year:"1994",summary:"A banker jailed for a murder he did not commit keeps his hope alive for twenty years, builds a deep friendship, and finally wins his freedom.",themes:[{theme:"Hope keeps you alive",opposite:"Hope only leads to ruin"},{theme:"Friendship saves you",opposite:"Greed leaves you alone"},{theme:"Justice wins in the end",opposite:"Evil goes unpunished"}],picks:[{title:"Requiem for a Dream",year:"2000",flips:"Hope keeps you alive",why:"Four people chase their dreams, and each hope drags them deeper into addiction and loss."},{title:"There Will Be Blood",year:"2007",flips:"Friendship saves you",why:"An oil man trades every relationship for money and power and ends up completely alone."},{title:"No Country for Old Men",year:"2007",flips:"Justice wins in the end",why:"A good sheriff cannot stop a killer, and chance and violence decide who lives."},{title:"Se7en",year:"1995",flips:"Justice wins in the end",why:"The detectives catch the killer, but his plan still succeeds."},{title:"Melancholia",year:"2011",flips:"Hope keeps you alive",why:"A planet is about to hit Earth, and the film refuses to offer any rescue or hope."}]},
+   similar:{title:"The Shawshank Redemption",year:"1994",summary:"A banker jailed for a murder he did not commit keeps his hope alive for twenty years, builds a deep friendship, and finally wins his freedom.",themes:[{theme:"Hope keeps you alive"},{theme:"Friendship saves you"},{theme:"Justice wins in the end"}],picks:[{title:"Papillon",year:"1973",flips:"Hope keeps you alive",why:"A prisoner on a brutal island never stops believing he will escape, and keeps trying for years."},{title:"Life Is Beautiful",year:"1997",flips:"Hope keeps you alive",why:"A father keeps hope alive for his son inside a concentration camp."},{title:"The Intouchables",year:"2011",flips:"Friendship saves you",why:"An unlikely friendship between a rich disabled man and his carer changes both their lives."},{title:"The Count of Monte Cristo",year:"2002",flips:"Justice wins in the end",why:"A man wrongly jailed for years escapes and makes the guilty pay."}]}}},
+ book:{noun:'book',nouns:'books',ph:'e.g. The Alchemist, Atomic Habits, 1984',hint:'Add the author if the title is common, like “Dune Frank Herbert”.',
+  h1:{opposite:'Loved a book?<br>Read the other side.',similar:'Loved a book?<br>Find more like it.'},
+  lead:{opposite:'Type any book. We read its story, find its main messages, and suggest real books that argue the opposite.',similar:'Type any book. We read its story, find its main messages, and suggest real books that share them, not just the genre.'},
+  ex:{opposite:{title:"The Alchemist",author:"Paulo Coelho",year:"1988",summary:"A shepherd boy follows a dream about treasure across the desert, reads signs from the world around him, and learns that the universe helps people who follow their destiny.",themes:[{theme:"Follow your dream",opposite:"Chasing dreams destroys you"},{theme:"Everything happens for a reason",opposite:"Life has no plan"},{theme:"Each life has a great destiny",opposite:"Most lives stay small"}],picks:[{title:"The Great Gatsby",author:"F. Scott Fitzgerald",year:"1925",flips:"Follow your dream",why:"Gatsby builds his whole life around one dream, and it ends in his death."},{title:"Of Mice and Men",author:"John Steinbeck",year:"1937",flips:"Follow your dream",why:"Two workers share a dream of owning a farm, and the world crushes it."},{title:"Candide",author:"Voltaire",year:"1759",flips:"Everything happens for a reason",why:"It mocks the idea that everything happens for the best by showing one disaster after another."},{title:"The Stranger",author:"Albert Camus",year:"1942",flips:"Everything happens for a reason",why:"Its hero finds no meaning or plan in life and accepts that the universe does not care."},{title:"Stoner",author:"John Williams",year:"1965",flips:"Each life has a great destiny",why:"It follows a quiet teacher whose ordinary life has no great destiny, and finds worth in that."}]},
+   similar:{title:"The Alchemist",author:"Paulo Coelho",year:"1988",summary:"A shepherd boy follows a dream about treasure across the desert, reads signs from the world around him, and learns that the universe helps people who follow their destiny.",themes:[{theme:"Follow your dream"},{theme:"Everything happens for a reason"},{theme:"Each life has a great destiny"}],picks:[{title:"Jonathan Livingston Seagull",author:"Richard Bach",year:"1970",flips:"Follow your dream",why:"A seagull ignores his flock's rules to chase his dream of perfect flight."},{title:"Siddhartha",author:"Hermann Hesse",year:"1922",flips:"Each life has a great destiny",why:"A young man leaves home and walks his own path until he finds his purpose."},{title:"Life of Pi",author:"Yann Martel",year:"2001",flips:"Everything happens for a reason",why:"A boy lost at sea holds on to faith and finds meaning in his long ordeal."},{title:"Illusions",author:"Richard Bach",year:"1977",flips:"Each life has a great destiny",why:"A pilot meets a teacher who shows him that he shapes his own destiny."}]}}}
 };
-let mode='movie',cur=MODES.movie.ex,busy=false,sample=null;
+let mode='movie',dir='opposite',cur=MODES.movie.ex.opposite,busy=false,sample=null;
 const by=d=>(d.author?'by '+d.author+(d.year?' · '+d.year:''):(d.year||''));
 
 function render(d,isEx){
-  const book=mode==='book';
-  $('rtag').textContent=isEx?'Example flip':'Its main messages, flipped';
+  const book=mode==='book',sim=dir==='similar';
+  $('rtag').textContent=isEx?'Example':(sim?'Its main messages':'Its main messages, flipped');
   $('rtitle').textContent=d.title+(d.year?' ('+d.year+')':'');
-  $('rpairs').innerHTML=(d.themes||[]).map(t=>`<div class="pair"><b>${esc(t.theme)}</b><span class="arr">→</span><span>${esc(t.opposite)}</span></div>`).join('');
-  $('h2').textContent='Opposite of '+d.title;
+  $('rpairs').innerHTML=(d.themes||[]).map(t=>sim||!t.opposite?`<div><b>${esc(t.theme)}</b></div>`:`<div class="pair"><b>${esc(t.theme)}</b><span class="arr">→</span><span>${esc(t.opposite)}</span></div>`).join('');
+  $('h2').textContent=(sim?'More like ':'Opposite of ')+d.title;
   $('sum').textContent=(book&&d.author?d.title+' by '+d.author+'. ':'')+(d.summary||'');
-  $('grid').innerHTML=(d.picks||[]).map((p,i)=>`<article class="card">${okImg(p.poster)?`<img class="po" src="${esc(p.poster)}" alt="" loading="lazy">`:''}<h3>${esc(p.title)}</h3><div class="yr">${esc(by(p))}</div><div class="vs">Flips: ${esc(p.flips)}</div><p>${esc(p.why)}</p><button class="again" data-i="${i}">${MODES[mode].again}</button></article>`).join('');
-  $('cnote').textContent=isEx?'Example result shown until you flip your own '+(book?'book':'movie')+'.':'';
+  $('grid').innerHTML=(d.picks||[]).map((p,i)=>`<article class="card">${okImg(p.poster)?`<img class="po" src="${esc(p.poster)}" alt="" loading="lazy">`:''}<h3>${esc(p.title)}</h3><div class="yr">${esc(by(p))}</div><div class="vs">${sim?'Shares':'Flips'}: ${esc(p.flips)}</div><p>${esc(p.why)}</p><button class="again" data-i="${i}">${sim?'More like this':'Flip this one'}</button></article>`).join('');
+  $('cnote').textContent=isEx?'Example result shown until you search your own '+MODES[mode].noun+'.':'';
 }
 
-function setMode(m){
-  if(busy)return;mode=m;const M=MODES[m];
-  $('mMovie').setAttribute('aria-pressed',m==='movie');$('mBook').setAttribute('aria-pressed',m==='book');
-  $('h1').innerHTML=M.h1;$('lead').textContent=M.lead;$('q').placeholder=M.ph;$('hint').textContent=M.hint;$('q').value='';
-  cur=M.ex;render(cur,true);hist();
-  try{localStorage.setItem('flipMode',m)}catch(e){}
+function apply(){
+  const M=MODES[mode];
+  $('mMovie').setAttribute('aria-pressed',mode==='movie');$('mBook').setAttribute('aria-pressed',mode==='book');
+  $('dOpp').setAttribute('aria-pressed',dir==='opposite');$('dSim').setAttribute('aria-pressed',dir==='similar');
+  $('h1').innerHTML=M.h1[dir];$('lead').textContent=M.lead[dir];$('q').placeholder=M.ph;$('hint').textContent=M.hint;
+  $('go').textContent=dir==='similar'?'Find similar':'Flip it';
+  hist();
+  try{localStorage.setItem('flipMode',mode);localStorage.setItem('flipDir',dir)}catch(e){}
+}
+function setMode(m){if(busy)return;mode=m;$('q').value='';cur=MODES[mode].ex[dir];render(cur,true);apply()}
+function setDir(d){
+  if(busy||d===dir)return;dir=d;apply();
+  const ex=MODES[mode].ex;
+  if(cur===ex.opposite||cur===ex.similar){cur=ex[dir];render(cur,true)}
+  else run(cur.title+' '+(mode==='book'?(cur.author||''):(cur.year||'')));
 }
 
 const key=()=>mode==='book'?'flipHistB':'flipHist';
 const load=()=>{try{return JSON.parse(localStorage.getItem(key())||'[]')}catch(e){return[]}};
-function hist(){const h=load();$('chips').innerHTML=h.length?h.map(t=>`<button class="chip">${esc(t)}</button>`).join(''):`<span class="note">Your flipped ${mode==='book'?'books':'movies'} will show here.</span>`}
+function hist(){const h=load();$('chips').innerHTML=h.length?h.map(t=>`<button class="chip">${esc(t)}</button>`).join(''):`<span class="note">Your searched ${MODES[mode].nouns} will show here.</span>`}
 function addHist(t){let h=load().filter(x=>x!==t);h.unshift(t);h=h.slice(0,10);try{localStorage.setItem(key(),JSON.stringify(h))}catch(e){}hist()}
 
-const ask=(m,type)=>{const w=type==='book'?'book':'film';const W=type==='book'?'books':'films';return `You are a ${w} expert. The user typed this ${w}: "${m}".
+const ask=(m,type,d)=>{const book=type==='book',sim=d==='similar';const w=book?'book':'film',W=book?'books':'films';return `You are a ${w} expert. The user typed this ${w}: "${m}".
 1. Identify the real ${w} (pick the most famous match). If no real ${w} matches, return {"error":"short reason"}.
-2. Write a 1-2 sentence ${type==='book'?'story':'plot'} summary in simple English.
-3. List its 3 or 4 main messages or values (what the ${w} argues or supports), each in under 8 words, and for each the exact opposite message.
-4. Recommend 6 REAL, existing ${W} (never invent titles; only ${W} you are sure exist, with correct ${type==='book'?'authors and ':''}years) whose CENTRAL message clearly argues against one of those messages. Spread the picks across the different messages. Prefer well-known ${W}. Do not pick the same ${w}, its sequels${type==='book'?', or other books in the same series':''}.
-5. Check each pick strictly. Do NOT pick ${W} that only share a topic, genre or mood with the original, or that people often recommend together with it. Ask: would a fan of the original say this ${w} argues the opposite? If they would say it is similar, replace it.
-This works in every direction: if the ${w} is progressive, suggest ${W} with traditional or conservative messages; if it is traditional, suggest progressive ones; same for any theme (hope/despair, war/peace, faith/doubt, etc.). Describe each ${w}'s message fairly and accurately, as its makers or fans would, without insulting anyone.
+2. Write a 1-2 sentence ${book?'story':'plot'} summary in simple English.
+3. List its 3 or 4 main messages or values (what the ${w} argues or supports), each in under 8 words${sim?'':', and for each the exact opposite message'}.
+4. Recommend 6 REAL, existing ${W} (never invent titles; only ${W} you are sure exist, with correct ${book?'authors and ':''}years) whose CENTRAL message ${sim?'clearly shares one of those messages':'clearly argues against one of those messages'}. Spread the picks across the different messages. Prefer well-known ${W}. Do not pick the same ${w}, its sequels${book?', or other books in the same series':''}.
+5. Check each pick strictly. ${sim?`Do NOT pick ${W} that only share a genre, setting or mood but carry a different message. Ask: would a fan of the original say this ${w} says the same thing in a new way? If not, replace it.`:`Do NOT pick ${W} that only share a topic, genre or mood with the original, or that people often recommend together with it. Ask: would a fan of the original say this ${w} argues the opposite? If they would say it is similar, replace it.`}
+${sim?'':`This works in every direction: if the ${w} is progressive, suggest ${W} with traditional or conservative messages; if it is traditional, suggest progressive ones; same for any theme (hope/despair, war/peace, faith/doubt, etc.). `}Describe each ${w}'s message fairly and accurately, as its makers or fans would, without insulting anyone.
 Use simple, easy English.
 Reply with ONLY JSON, no other text:
-{"title":"",${type==='book'?'"author":"",':''}"year":"","summary":"","themes":[{"theme":"","opposite":""}],"picks":[{"title":"",${type==='book'?'"author":"",':''}"year":"","flips":"the original message this opposes, copied from themes","why":"one sentence on how this ${w} argues the opposite"}]}`};
+{"title":"",${book?'"author":"",':''}"year":"","summary":"","themes":[{"theme":""${sim?'':',"opposite":""'}}],"picks":[{"title":"",${book?'"author":"",':''}"year":"","flips":"the original message this ${sim?'shares':'opposes'}, copied from themes","why":"one sentence on how this ${w} ${sim?'carries the same message':'argues the opposite'}"}]}`};
 
-async function getFlip(m,type){
+async function getFlip(m,type,d){
   if(sample){
-    let d;
-    if(sample.json)d=await sample.json(ask(m,type),{modelTier:'default'});
-    else{const r=await sample(ask(m,type),{modelTier:'default'});d=r.text}
-    if(typeof d==='string')d=JSON.parse(d.slice(d.indexOf('{'),d.lastIndexOf('}')+1));
-    return d;
+    let r;
+    if(sample.json)r=await sample.json(ask(m,type,d),{modelTier:'default'});
+    else r=(await sample(ask(m,type,d),{modelTier:'default'})).text;
+    if(typeof r==='string')r=JSON.parse(r.slice(r.indexOf('{'),r.lastIndexOf('}')+1));
+    return r;
   }
   if(window.claude)throw{message:'The reader is not ready. Wait a moment, or allow the page to ask Claude, then try again.'};
-  const r=await fetch('/api/flip?type='+type+'&q='+encodeURIComponent(m.toLowerCase().replace(/\s+/g,' ')));
-  const d=await r.json().catch(()=>null);
-  if(!r.ok&&!(d&&d.error))throw{message:'Something went wrong. Try again.'};
-  return d;
+  const res=await fetch('/api/flip?type='+type+'&dir='+d+'&q='+encodeURIComponent(m.toLowerCase().replace(/\s+/g,' ')));
+  const out=await res.json().catch(()=>null);
+  if(!res.ok&&!(out&&out.error))throw{message:'Something went wrong. Try again.'};
+  return out;
 }
 
-async function flip(m){
+async function run(m){
   m=m.trim();if(!m||busy)return;
-  const type=mode,book=type==='book';
+  const type=mode,d=dir,book=type==='book',sim=d==='similar';
   busy=true;$('go').disabled=true;$('go').textContent='Reading…';
   $('rtag').textContent=book?'Reading the book…':'Reading the plot…';$('rtitle').textContent=m;$('rpairs').innerHTML='<div class="load"><span class="dot"></span>Finding its messages</div>';
-  $('h2').textContent='Opposite of '+m;$('sum').textContent='';$('cnote').textContent='';
-  $('grid').innerHTML=`<div class="load"><span class="dot"></span>Looking for ${book?'books':'films'} with the opposite message…</div>`;
+  $('h2').textContent=(sim?'More like ':'Opposite of ')+m;$('sum').textContent='';$('cnote').textContent='';
+  $('grid').innerHTML=`<div class="load"><span class="dot"></span>Looking for ${MODES[type].nouns} with ${sim?'the same':'the opposite'} message…</div>`;
   $('out').scrollIntoView({behavior:'smooth',block:'start'});
   try{
-    const d=await getFlip(m,type);
-    if(!d||d.error||!Array.isArray(d.picks))throw{message:(d&&d.error)||'Could not find that '+(book?'book':'movie')+'.'};
-    if(mode!==type)return;
-    cur=d;render(d,false);addHist(d.title+(book?(d.author?' '+d.author:''):(d.year?' '+d.year:'')));
+    const r=await getFlip(m,type,d);
+    if(!r||r.error||!Array.isArray(r.picks))throw{message:(r&&r.error)||'Could not find that '+MODES[type].noun+'.'};
+    if(mode!==type||dir!==d)return;
+    cur=r;render(r,false);addHist(r.title+(book?(r.author?' '+r.author:''):(r.year?' '+r.year:'')));
   }catch(e){
-    const msg=e&&e.code==='rate_limited'?'Too many flips at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Permission to ask Claude was not given, so the page cannot read.':(e&&e.message)||'Something went wrong. Try again.';
-    $('rtag').textContent='Could not flip';$('rpairs').innerHTML='';
+    const msg=e&&e.code==='rate_limited'?'Too many searches at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Permission to ask Claude was not given, so the page cannot read.':(e&&e.message)||'Something went wrong. Try again.';
+    $('rtag').textContent='Could not search';$('rpairs').innerHTML='';
     $('grid').innerHTML=`<div class="err">${esc(msg)}</div>`;
-  }finally{busy=false;$('go').disabled=false;$('go').textContent='Flip it'}
+  }finally{busy=false;$('go').disabled=false;$('go').textContent=dir==='similar'?'Find similar':'Flip it'}
 }
 
 $('mMovie').addEventListener('click',()=>setMode('movie'));
 $('mBook').addEventListener('click',()=>setMode('book'));
-$('f').addEventListener('submit',e=>{e.preventDefault();flip($('q').value)});
-$('grid').addEventListener('click',e=>{const b=e.target.closest('.again');if(!b)return;const p=cur.picks[+b.dataset.i];const t=p.title+' '+(mode==='book'?(p.author||''):(p.year||''));$('q').value=t.trim();flip($('q').value)});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('q').value=b.textContent;flip(b.textContent)});
+$('dOpp').addEventListener('click',()=>setDir('opposite'));
+$('dSim').addEventListener('click',()=>setDir('similar'));
+$('f').addEventListener('submit',e=>{e.preventDefault();run($('q').value)});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.again');if(!b)return;const p=cur.picks[+b.dataset.i];const t=(p.title+' '+(mode==='book'?(p.author||''):(p.year||''))).trim();$('q').value=t;run(t)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('q').value=b.textContent;run(b.textContent)});
 $('copy').addEventListener('click',async()=>{
-  const t='Opposite of '+cur.title+':\n'+cur.picks.map(p=>`- ${p.title} (${by(p)}): ${p.why}`).join('\n');
+  const t=(dir==='similar'?'More like ':'Opposite of ')+cur.title+':\n'+cur.picks.map(p=>`- ${p.title} (${by(p)}): ${p.why}`).join('\n');
   try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy failed'}
   setTimeout(()=>$('copy').textContent='Copy list',1500);
 });
 
-let saved='movie';try{saved=localStorage.getItem('flipMode')||'movie'}catch(e){}
-setMode(saved==='book'?'book':'movie');
+try{mode=localStorage.getItem('flipMode')==='book'?'book':'movie';dir=localStorage.getItem('flipDir')==='similar'?'similar':'opposite'}catch(e){}
+cur=MODES[mode].ex[dir];render(cur,true);apply();
 
 if(window.claude&&window.claude.use)window.claude.use('sample').then(s=>{sample=s}).catch(()=>{});
 }
