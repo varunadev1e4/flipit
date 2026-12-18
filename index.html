@@ -100,6 +100,29 @@ form input{flex:1 1 220px;height:52px;border:0;border-radius:10px;padding:0 16px
 </main>
 
 <style>
+.map{padding:8px 0 56px}
+.map h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.mapbox{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.1fr);gap:clamp(18px,5vw,64px);margin-top:18px;padding:20px clamp(10px,2vw,24px);background:var(--card);border-radius:14px}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:flex;flex-direction:column;justify-content:space-around;gap:10px;position:relative}
+.nd{position:relative;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.3;border:0;text-align:start;color:var(--ink);background:var(--bg);font-weight:600;transition:opacity .2s}
+.nd small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.n0{background:var(--a);color:#fff;font-family:"Archivo Black",sans-serif;font-weight:400;font-size:clamp(15px,2vw,20px)}
+@media(max-width:600px){.mapbox{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);row-gap:22px;column-gap:22px}.mapbox .col:nth-child(2){grid-column:1/-1}.mapbox .col:nth-child(3){padding-left:20px}}
+.n0 small{color:#cfe3e5}
+button.nd{cursor:pointer;min-height:44px}
+.nt{border:2px solid var(--vs)}
+.np{border:2px solid var(--b)}
+.mapbox path{fill:none;stroke-width:2;transition:opacity .2s}
+.dim{opacity:.2}
+</style>
+<section class="map wrap" id="mapsec">
+  <h2>Link map</h2>
+  <p class="note" id="mapnote">Tap a message to see its picks. Tap a pick to search it.</p>
+  <div class="mapbox" id="mapbox"></div>
+</section>
+
+<style>
 .hist{border-top:1px solid var(--line);padding:28px 0 48px}
 .hist h3{font-size:18px;margin-bottom:12px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -141,9 +164,55 @@ function render(d,isEx){
   $('h2').textContent=(sim?'More like ':'Opposite of ')+d.title;
   $('sum').textContent=(book&&d.author?d.title+' by '+d.author+'. ':'')+(d.summary||'');
   $('grid').innerHTML=(d.picks||[]).map((p,i)=>`<article class="card">${okImg(p.poster)?`<img class="po" src="${esc(p.poster)}" alt="" loading="lazy">`:''}<h3>${esc(p.title)}</h3><div class="yr">${esc(by(p))}</div><div class="vs">${sim?'Shares':'Flips'}: ${esc(p.flips)}</div><p>${esc(p.why)}</p><button class="again" data-i="${i}">${sim?'More like this':'Flip this one'}</button></article>`).join('');
+  drawMap(d);
   $('cnote').textContent=isEx?'Example result shown until you search your own '+MODES[mode].noun+'.':'';
 }
 
+
+const words=t=>String(t||'').toLowerCase().match(/[a-z0-9]+/g)||[];
+function themeOf(p,themes){
+  const f=String(p.flips||'').toLowerCase().trim();
+  let i=themes.findIndex(t=>String(t.theme).toLowerCase().trim()===f);
+  if(i>=0)return i;
+  const fw=new Set(words(f));let best=0,bi=0;
+  themes.forEach((t,k)=>{const n=words(t.theme).filter(w=>fw.has(w)).length;if(n>best){best=n;bi=k}});
+  return bi;
+}
+let focus=-1;
+function drawMap(d){
+  const box=$('mapbox'),sim=dir==='similar',themes=d.themes||[],picks=d.picks||[];
+  focus=-1;
+  if(!themes.length||!picks.length){$('mapsec').hidden=true;return}
+  $('mapsec').hidden=false;
+  const grp=picks.map((p,i)=>({p,i,t:themeOf(p,themes)})).sort((a,b)=>a.t-b.t);
+  box.innerHTML='<svg aria-hidden="true"></svg>'+
+   `<div class="col"><div class="nd n0" id="n0">${esc(d.title)}<small>${esc(by(d))}</small></div></div>`+
+   `<div class="col">${themes.map((t,k)=>`<button class="nd nt" data-t="${k}">${esc(t.theme)}${!sim&&t.opposite?`<small>→ ${esc(t.opposite)}</small>`:''}</button>`).join('')}</div>`+
+   `<div class="col">${grp.map(g=>`<button class="nd np" data-p="${g.i}" data-t="${g.t}">${esc(g.p.title)}<small>${esc(by(g.p))}</small></button>`).join('')}</div>`;
+  $('mapnote').textContent=(sim?'Each line shows which message a pick shares.':'Each line shows which message a pick flips.')+' Tap a message to see its picks. Tap a pick to search it.';
+  lines();
+}
+function lines(){
+  const box=$('mapbox'),svg=box.querySelector('svg');if(!svg||$('mapsec').hidden)return;
+  const B=box.getBoundingClientRect();
+  const R=el=>{const r=el.getBoundingClientRect();return{l:r.left-B.left,r:r.right-B.left,y:r.top-B.top+r.height/2,b:r.bottom-B.top}};
+  const c=(a,b,col,t)=>{const m=(a.r+b.l)/2;return `<path data-t="${t}" stroke="${col}" d="M${a.r},${a.y} C${m},${a.y} ${m},${b.y} ${b.l},${b.y}"/>`};
+  const o=R($('n0'));let h='';
+  const top=o.r>R(box.querySelector('.nt')).l;box.querySelectorAll('.nt').forEach(el=>{const t=R(el);h+=top?`<path data-t="${el.dataset.t}" stroke="var(--vs)" d="M${o.l+10},${o.b} C${o.l+10},${t.y} ${o.l+10},${t.y} ${t.l},${t.y}"/>`:c(o,t,'var(--vs)',el.dataset.t)});
+  box.querySelectorAll('.np').forEach(el=>{const t=box.querySelector(`.nt[data-t="${el.dataset.t}"]`);if(t)h+=c(R(t),R(el),'var(--b)',el.dataset.t)});
+  svg.innerHTML=h;setFocus(focus);
+}
+function setFocus(k){
+  focus=k;
+  $('mapbox').querySelectorAll('[data-t]').forEach(el=>el.classList.toggle('dim',k>=0&&el.dataset.t!==String(k)));
+}
+const mapObs=new ResizeObserver(()=>lines());mapObs.observe($('mapbox'));
+$('mapbox').addEventListener('click',e=>{
+  const p=e.target.closest('.np');
+  if(p){const x=cur.picks[+p.dataset.p];const t=(x.title+' '+(mode==='book'?(x.author||''):(x.year||''))).trim();$('q').value=t;run(t);return}
+  const t=e.target.closest('.nt');
+  if(t){const k=+t.dataset.t;setFocus(focus===k?-1:k)}
+});
 function apply(){
   const M=MODES[mode];
   $('mMovie').setAttribute('aria-pressed',mode==='movie');$('mBook').setAttribute('aria-pressed',mode==='book');
@@ -198,6 +267,7 @@ async function run(m){
   busy=true;$('go').disabled=true;$('go').textContent='Reading…';
   $('rtag').textContent=book?'Reading the book…':'Reading the plot…';$('rtitle').textContent=m;$('rpairs').innerHTML='<div class="load"><span class="dot"></span>Finding its messages</div>';
   $('h2').textContent=(sim?'More like ':'Opposite of ')+m;$('sum').textContent='';$('cnote').textContent='';
+  $('mapsec').hidden=true;
   $('grid').innerHTML=`<div class="load"><span class="dot"></span>Looking for ${MODES[type].nouns} with ${sim?'the same':'the opposite'} message…</div>`;
   $('out').scrollIntoView({behavior:'smooth',block:'start'});
   try{
